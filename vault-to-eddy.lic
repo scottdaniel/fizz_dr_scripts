@@ -379,6 +379,20 @@ def move_noun(noun)
   end
 end
 
+# Moves each noun's things in turn. Returns nil, or why it stopped early
+# (:full, :unreachable, or :ordinals, which doesn't stop the rest).
+def move_nouns(nouns)
+  stopped = nil
+  nouns.each do |noun|
+    outcome = move_noun(noun)
+    next if outcome == :done
+
+    stopped = outcome
+    break if %i[full unreachable].include?(outcome)
+  end
+  stopped
+end
+
 running = BUSY_SCRIPTS.select { |name| Script.running?(name) }
 unless running.empty?
   DRC.message("vault-to-eddy: #{running.join(', ')} #{running.size > 1 ? 'are' : 'is'} running. Run this once nothing else is.")
@@ -418,14 +432,19 @@ begin
     exit
   end
 
-  names.reject { |name| stays_reason(name) }.map { |name| noun_of(name).downcase }.uniq.each do |noun|
-    outcome = move_noun(noun)
-    next if outcome == :done
-
-    stopped = outcome
-    break if %i[full unreachable].include?(outcome)
-  end
+  nouns = names.reject { |name| stays_reason(name) }.map { |name| noun_of(name).downcase }.uniq
+  stopped = move_nouns(nouns)
   left = vault_contents
+  # Some names don't answer to the noun before "of": GET FLASK found nothing,
+  # the flask of oil answers to OIL (2026-11-28). What's still here gets one
+  # more try by its last word.
+  if stopped.nil? && left
+    again = left.reject { |name| stays_reason(name) }.map { |name| name.split.last.downcase }.uniq - nouns
+    unless again.empty?
+      stopped = move_nouns(again)
+      left = vault_contents
+    end
+  end
 ensure
   leave_vault
 end

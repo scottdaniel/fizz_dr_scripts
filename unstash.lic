@@ -121,7 +121,7 @@ ARCH_BUSY = /is using that booth|blocks|someone|using|Sorry/
 LEVER_PULLED = /door pops open/
 VAULT_OPENED = [/^The vault opens/, /already open/i].freeze
 CHAMBER = /Chamber/
-# Where you may be already, as ;trash-sort leaves you. The map doesn't know
+# Where you may be already, after a visit by hand. The map doesn't know
 # these rooms, so walking to the Carousel from them fails ("DRCT: Unable to
 # resolve the current room", 2026-11-22).
 CAROUSEL_CHAMBER = /Carousel Chamber/

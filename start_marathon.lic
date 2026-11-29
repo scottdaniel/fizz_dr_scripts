@@ -63,7 +63,7 @@ MARATHON_NOT_COMBINED = [/^You must/, /cannot be combined/, /^You can't/, /^What
                          /^The spool is not large enough/].freeze
 
 # The other scripts' methods are shared with this one while they run (see
-# trash-sort's ask_vault), so none of these are named like ;unstash's.
+# trash-sort's ask_eddy), so none of these are named like ;unstash's.
 
 # What ;unstash marathon gets back: the outfitting tools and supplies, and
 # the marathon's stock
