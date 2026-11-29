@@ -625,9 +625,10 @@ settings = get_settings
 @drop_refused = nil
 @order = :front
 
+started_in = Room.current&.id
 exit unless walk_to_town
-# GET needs a LOOK in the portal here too
-unless eddy_ready?
+# GET needs a LOOK in the portal here too, if it walked
+unless Room.current&.id == started_in || eddy_ready?
   DRC.message("trash-sort: couldn't reach your Eddy's portal in this room, so nothing's been dropped.")
   exit
 end
