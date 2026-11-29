@@ -37,18 +37,15 @@
   name GET doesn't know by its noun gets one more try by its last word (the
   flask of oil answers to OIL, not FLASK).
 
-  In the vault, what's put back is the first thing the next GET hands over,
-  so "get second deed" reaches the next one. Whether the Eddy works the same
-  isn't known yet, so it checks first: it takes two differently named things
-  of one noun out, puts the first back, and asks again. The same one again
-  means the vault's way; the other one means put-back things go to the end,
-  so it asks for the first one each time, until every one has come round.
-  The answer is written to data/DR/<character>/eddy-order.yaml, so later runs
-  don't check again. Until it's known (no noun with two differently named
-  things yet), each noun stops at the first thing put back, and what's left
-  is listed as not looked at.
+  The Eddy is last in, first out: GET hands over whatever went in last, a
+  thing just put back or one ;stash just put in (2026-11-28: GET NUGGET gave
+  the same massive gold nugget again after it was put back, and the deed,
+  leather and cloths ;stash materials had just put in came out newest first).
+  So after one is put back, "get second deed" reaches the next one, and of
+  several copies of a name, the ones stashed since the last run come out
+  before the ones already kept.
 
-  Never dropped, and not even picked up (except for that check):
+  Never dropped, and not even picked up:
     - crafting tools and supplies: your yaml's *_tools, what ;stash put away
       as tools, and books, logbooks, instructions, oil, flux, founts and
       sigil-scrolls (APPRAISE says 62 Kronars for what the shop sells at 625,
@@ -70,7 +67,7 @@
       worth around several thousand", or a value in another currency
   What trash-sort.yaml already has as kept isn't appraised again, copy for
   copy: with two huge selatila shards kept on earlier runs and three in the
-  Eddy, only the third one GET reaches is appraised. Something whose name was
+  Eddy, only the first one GET reaches (the newest) is appraised. Something whose name was
   dropped before is appraised again, since it's not the same one and may be
   worth more.
 
@@ -91,8 +88,6 @@ TRASH_UNDER = 10_000
 STASH_LIST = File.join(DATA_DIR, XMLData.game, Char.name, 'stash.yaml')
 # Every value APPRAISE gave, by name
 VALUES = File.join(DATA_DIR, XMLData.game, Char.name, 'trash-sort.yaml')
-# Where the Eddy puts what's put back, once a run has checked
-EDDY_ORDER = File.join(DATA_DIR, XMLData.game, Char.name, 'eddy-order.yaml')
 
 # Scripts that use the stash list or the Eddy, or walk you somewhere
 BUSY_SCRIPTS = %w[t2 stash unstash vault-to-eddy start_marathon taskmaster workorders].freeze
@@ -403,9 +398,9 @@ def record(name, worth, result)
   @values[name]['kept'] = kept unless kept.empty?
 end
 
-# Copies that have left the Eddy since: GET hands over the first one, so it's
-# the first values that go. If they're all gone they're likely just unstashed
-# for now, so then nothing's forgotten.
+# Copies that have left the Eddy since. Which copy went isn't known, so it's
+# the first values written down that go. If they're all gone they're likely
+# just unstashed for now, so then nothing's forgotten.
 def forget_gone(name, count)
   kept = kept_values(name)
   @values[name]['kept'] = kept.last(count) if kept.size > count
@@ -421,107 +416,53 @@ def forget_stashed(name)
   @stash_changed = true
 end
 
-# Something to appraise: not protected, and not one of the copies of it that
-# are already kept. Those come first, so it's the copies past them (and two of
-# a name can be worth different amounts: tiny brass bars at 242 and 146,
-# 2026-11-21).
-def fair_game?(name)
-  protected_reason(name).nil? && @seen[name] > kept_values(name).size
-end
-
 # Which listed name this is that's still to be sorted out, if any
 def pending_name(got)
   live = @pending.select { |_name, count| count.positive? }.keys
   live.find { |name| name.casecmp?(got) } || live.select { |name| right_item?(got, name) }.max_by(&:length)
 end
 
-# Whether what's put back in the Eddy is the next thing GET hands over (:front,
-# as in the vault) or goes to the end (:back). An earlier run's check is
-# written down in EDDY_ORDER; else it's checked on a noun with two or more
-# things of different names: GET, put it back, GET again. :unknown if there's
-# no such noun.
-def eddy_order
-  saved = load_yaml(EDDY_ORDER, {})
-  return saved['put_back'].to_sym if %w[front back].include?(saved['put_back'])
-
-  # Something it would pick up anyway, before protected things
-  noun, pairs = @copies.group_by { |name, _count| noun_of(name).downcase }
-                       .select { |_noun, group| group.size >= 2 && group.all? { |_name, count| count == 1 } }
-                       .min_by { |_noun, group| group.count { |name, _count| protected_reason(name) } }
-  unless noun
-    DRC.message("trash-sort: nothing in the Eddy to check its order with yet, so each noun stops at the first thing put back.")
-    return :unknown
-  end
-
-  first = DRC.bput("get #{noun} from #{EDDY_PORTAL}", *GET_SUCCESS, *NOT_FOUND, *GET_REFUSED)
-  return :unknown unless GET_SUCCESS.any? { |pattern| first =~ pattern } && settle { !hands_empty? }
-
-  back_in_eddy(noun)
-  again = DRC.bput("get #{noun} from #{EDDY_PORTAL}", *GET_SUCCESS, *NOT_FOUND, *GET_REFUSED)
-  return :unknown unless GET_SUCCESS.any? { |pattern| again =~ pattern } && settle { !hands_empty? }
-
-  back_in_eddy(noun)
-  firsts = [got_name(first), got_name(again)]
-  order = firsts[0].to_s.casecmp?(firsts[1].to_s) ? :front : :back
-  DRC.message("trash-sort: what's put back in the Eddy #{order == :front ? 'comes out first again' : 'goes to the end'} " \
-              "(GET #{noun.upcase} gave #{firsts.uniq.join(', then ')}). Written down, so it's not checked again.")
-  FileUtils.mkdir_p(File.dirname(EDDY_ORDER))
-  File.write(EDDY_ORDER, { 'put_back' => order.to_s, 'checked' => Time.now.strftime('%Y-%m-%d %H:%M'), 'got' => firsts }.to_yaml)
-  order
-end
-
-# Asks the Eddy for this again and again, the way you would by hand, sorting
-# out whatever it hands over. With :front order, something put back comes out
-# first again, so it's "get deed", "get second deed" ...; something dropped
-# lets the next one move up. With :back order, a put-back one goes to the
-# end, so it's "get deed" each time, until all have come round. With the
-# order :unknown it's "get deed" until something's put back, and then it
-# stops, as where that went isn't known. It stops once the listed names it's
-# for are all sorted out. Returns true if it ran out of tries (ordinals)
-# before that. (Not called walk: Lich's own walk, which
+# Asks the Eddy for this again and again, the way you would by hand ("get
+# deed from my portal", then "get second deed" ...), sorting out whatever it
+# hands over. Something put back comes out first again, so the next ordinal
+# reaches the next one; something dropped lets the next one move up. It stops
+# once the listed names it's for are all sorted out. Returns true if it ran
+# out of ordinals before that. (Not called walk: Lich's own walk, which
 # wanders out a random exit, wins over a script's, 2026-11-22.)
 def ask_eddy(address, names)
   noun = address.split.last
   at = 0
-  asks = 0
-  # How many copies answer to this noun, so :back order can't go round twice
-  limit = @order == :back ? @copies.sum { |name, count| right_item?(name, noun) || noun_of(name).casecmp?(noun) ? count : 0 } + 1 : ORDINALS.size
-  # How many of each name GET has handed over, counting from its first
-  @seen = Hash.new(0)
   while names.any? { |name| @pending[name].positive? }
-    return true if at >= ORDINALS.size || asks >= limit
+    return true if at >= ORDINALS.size
     return false if @drop_refused
 
     asked = at.zero? ? address : "#{ORDINALS[at]} #{address}"
     result = DRC.bput("get #{asked} from #{EDDY_PORTAL}", *GET_SUCCESS, *NOT_FOUND, *GET_REFUSED)
     return false unless GET_SUCCESS.any? { |pattern| result =~ pattern } && settle { !hands_empty? }
 
-    asks += 1
-    sorted = sort_in_hand(got_name(result), noun)
-    return false if @order == :unknown && sorted != :dropped
-
-    at += 1 if @order == :front && sorted != :dropped
+    at += 1 unless sort_in_hand(got_name(result), noun) == :dropped
   end
   false
 end
 
 # Appraises what GET just handed over and drops it at your feet or puts it
-# back. Something protected, or a copy already kept, goes straight back.
-# Returns :dropped, :kept or :back.
+# back. Something protected goes straight back, and so does a copy once its
+# name has no more to sort: the newest copies come out first, so the rest
+# are the ones kept before (two of a name can be worth different amounts:
+# tiny brass bars at 242 and 146, 2026-11-21). Returns :dropped, :kept or
+# :back.
 def sort_in_hand(got, noun)
-  @seen[got] += 1
-  unless got && fair_game?(got)
+  listed = got && protected_reason(got).nil? && pending_name(got)
+  unless listed
     back_in_eddy(noun)
     return :back
   end
 
-  listed = pending_name(got)
-  @pending[listed] -= 1 if listed
+  @pending[listed] -= 1
   value, said = appraise(noun)
   if value && value < TRASH_UNDER
     if drop_at_feet(noun)
       @dropped << "#{got} (#{with_commas(value)})"
-      @seen[got] -= 1
       record(got, value, 'dropped')
       forget_stashed(got)
       return :dropped
@@ -559,7 +500,6 @@ def sort_out_eddy
   end
   return cut_short if @pending.empty?
 
-  @order = eddy_order
   @pending.keys.group_by { |name| noun_of(name) }.each do |noun, group|
     next unless ask_eddy(noun, group)
 
@@ -623,7 +563,6 @@ settings = get_settings
 @stash_changed = false
 @said_look = false
 @drop_refused = nil
-@order = :front
 
 started_in = Room.current&.id
 exit unless walk_to_town
