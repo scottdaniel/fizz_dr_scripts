@@ -4,10 +4,16 @@
   Empties the random-material sacks you keep in your tote. For each sack it
   takes it out, opens it (that's when it fills up), moves everything into your
   tote with ;transfer-items, and drops the empty sack for the janitor to throw
-  out. Once the tote is full, the rest goes in your rucksack.
+  out. Whatever the tote won't take goes in your wool cloak, and what the cloak
+  won't take goes in your rucksack.
 
-  If neither has room, it stops with the sack still in your hand, so nothing
-  gets dropped with it.
+  The cloak only holds small things: it turns big ones away ("is too long to
+  fit", "no matter how you arrange it") even while it has room. So a container
+  is skipped for later sacks only once the game says there's no more room in
+  it, and a big item just goes on to the next container.
+
+  If none of them has room, it stops with the sack still in your hand, so
+  nothing gets dropped with it.
 
   Start with empty hands: one holds the sack, the other moves the items.
 
@@ -17,8 +23,13 @@
 
 SACK = 'sack'
 SACK_CONTAINER = 'tote'
-# Where the items go, in order. The next one takes over when one fills up.
-DESTINATIONS = %w[tote rucksack].freeze
+# Where the items go, in order. What one won't take goes on to the next.
+DESTINATIONS = %w[tote cloak rucksack].freeze
+
+# Set when a container is full, as opposed to an item being too big for it.
+NO_ROOM_FLAG = 'empty-sacks-no-room'
+Flags.add(NO_ROOM_FLAG, /^There isn't any more room in/, /^There's no room/, /completely full/)
+before_dying { Flags.delete(NO_ROOM_FLAG) }
 
 def stop(message)
   DRC.message("*** #{message} ***")
@@ -32,20 +43,22 @@ def sack_empty?
   contents.empty?
 end
 
-# Moves everything into destinations.first, and on into the next one when it
-# fills up. Full containers come off the front of destinations, so later sacks
-# skip them.
+# Moves everything into each of destinations in turn until the sack is empty.
+# A container that said it had no more room comes off destinations, so later
+# sacks skip it.
 def empty_sack(destinations)
-  loop do
-    stop("No room left in your #{DESTINATIONS.join(' or ')}. The #{SACK} is still in your hand.") if destinations.empty?
-
-    DRC.wait_for_script_to_complete('transfer-items', [SACK, destinations.first])
+  destinations.dup.each do |container|
+    Flags.reset(NO_ROOM_FLAG)
+    DRC.wait_for_script_to_complete('transfer-items', [SACK, container])
     return if sack_empty?
 
     # transfer-items puts back whatever doesn't fit
-    DRC.message("*** Your #{destinations.first} is full ***")
-    destinations.shift
+    next unless Flags[NO_ROOM_FLAG]
+
+    DRC.message("*** Your #{container} is full ***")
+    destinations.delete(container)
   end
+  stop("No room left in your #{DESTINATIONS[0..-2].join(', ')} or #{DESTINATIONS.last} for what's in the #{SACK}. The #{SACK} is still in your hand.")
 end
 
 stop('Empty your hands first: one holds the sack, the other moves the items.') if DRC.left_hand || DRC.right_hand
