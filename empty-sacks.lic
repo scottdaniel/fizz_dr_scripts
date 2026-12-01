@@ -4,13 +4,14 @@
   Empties the random-material sacks you keep in your tote. For each sack it
   takes it out, opens it (that's when it fills up), moves everything into your
   tote with ;transfer-items, and drops the empty sack for the janitor to throw
-  out. Whatever the tote won't take goes in your wool cloak, and what the cloak
-  won't take goes in your rucksack.
+  out. Whatever the tote won't take goes in your cloak, and what the cloak
+  won't take goes in your backpack.
 
-  The cloak only holds small things: it turns big ones away ("is too long to
-  fit", "no matter how you arrange it") even while it has room. So a container
-  is skipped for later sacks only once the game says there's no more room in
-  it, and a big item just goes on to the next container.
+  A container can turn a big thing away even while it has room ("is too long
+  to fit", "no matter how you arrange it"; the old wool cloak took only small
+  things). So a container is skipped for later sacks only once the game says
+  there's no more room in it, and a big item just goes on to the next
+  container.
 
   If none of them has room, it stops with the sack still in your hand, so
   nothing gets dropped with it.
@@ -24,7 +25,7 @@
 SACK = 'sack'
 SACK_CONTAINER = 'tote'
 # Where the items go, in order. What one won't take goes on to the next.
-DESTINATIONS = %w[tote cloak rucksack].freeze
+DESTINATIONS = %w[tote cloak backpack].freeze
 
 # Set when a container is full, as opposed to an item being too big for it.
 NO_ROOM_FLAG = 'empty-sacks-no-room'

@@ -665,8 +665,8 @@ def stash_jobs(jobs, store, stashed, results, taken, settings, material_discipli
   rest
 end
 
-# The weapons in your yaml's weapon_training, each once (the gilt dagger is
-# both Small Edged and Offhand Weapon), as [weapon_training name, gear item].
+# The weapons in your yaml's weapon_training, each once (the great spear is
+# both Heavy Thrown and Polearms), as [weapon_training name, gear item].
 # One that isn't in your yaml's gear list is left out: EquipmentManager only
 # knows where gear-list things are kept.
 def weapons_to_stash(settings, manager)
@@ -679,7 +679,7 @@ end
 
 # Puts a weapon in hand back where it's kept, as after a hunt: worn again if
 # your standard gear set wears it, else on its harness, in its container,
-# or STOWed (into the sheath, for the cutlass and broadsword)
+# or STOWed (into the backpack, for the cutlass, broadsword and stiletto)
 def return_weapon(manager)
   return if manager.return_held_gear && settle { hands_empty? }
 

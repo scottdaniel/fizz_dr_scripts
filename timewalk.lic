@@ -6,7 +6,7 @@
 
     south, south, go port
     redeem slip (twice, to confirm), getting the time slips from your
-      rucksack first if they aren't in your hands
+      backpack first if they aren't in your hands
     ask timekeeper about access
     touch lock (twice, to confirm)
 
@@ -28,8 +28,8 @@ move 'south'
 move 'south'
 move 'go port'
 
-if !DRCI.in_hands?('slip') && !DRCI.get_item?('slip', 'rucksack')
-  timewalk_fail('no time slips in your hands or rucksack.')
+if !DRCI.in_hands?('slip') && !DRCI.get_item?('slip', 'backpack')
+  timewalk_fail('no time slips in your hands or backpack.')
 end
 
 if DRC.bput('redeem slip', /repeat the command within/, refused) !~ /repeat the command/

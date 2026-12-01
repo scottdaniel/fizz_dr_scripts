@@ -2,21 +2,21 @@
   sell-gems.lic
 
   Walks to the nearest gem shop, sells every loose gem (and gem-like material
-  such as coral and nuggets) from your rucksack, scavenger's belt, tote, thigh
-  bag and wool cloak, then walks back to where you started.
+  such as coral and nuggets) from your backpack, scavenger's belt, tote, thigh
+  bag and cloak, then walks back to where you started.
 
   Gems are found by LOOKing in each container and matching item nouns against
   gem_nouns in data/base-items.yaml, plus anything listed under a "gem"
   category and the EXTRA_NOUNS below.
 
   Usage:
-    ;sell-gems                        # rucksack, scav belt, tote, thigh bag, cloak
-    ;sell-gems backpack "gem pouch"   # any containers you name instead
+    ;sell-gems                        # backpack, scav belt, tote, thigh bag, cloak
+    ;sell-gems tote "gem pouch"       # any containers you name instead
 =end
 
 no_kill_all
 
-DEFAULT_CONTAINERS = ['rucksack', 'scav belt', 'tote', 'thigh bag', 'cloak'].freeze
+DEFAULT_CONTAINERS = ['backpack', 'scav belt', 'tote', 'thigh bag', 'cloak'].freeze
 
 # Sellable at a gem shop but not in gem_nouns
 EXTRA_NOUNS = %w[nugget].freeze
