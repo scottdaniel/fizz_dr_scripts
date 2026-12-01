@@ -9,6 +9,10 @@
   gem_nouns in data/base-items.yaml, plus anything listed under a "gem"
   category and the EXTRA_NOUNS below.
 
+  It never touches your Eddy: that's a locker you sort with ;trash-sort and by
+  hand. A container named eddy or portal (or a short form of either, like
+  "port") or effervescent is refused, and nothing is sold.
+
   Usage:
     ;sell-gems                        # backpack, scav belt, tote, thigh bag, cloak
     ;sell-gems tote "gem pouch"       # any containers you name instead
@@ -20,6 +24,11 @@ DEFAULT_CONTAINERS = ['backpack', 'scav belt', 'tote', 'thigh bag', 'cloak'].fre
 
 # Sellable at a gem shop but not in gem_nouns
 EXTRA_NOUNS = %w[nugget].freeze
+
+# The Eddy answers to its noun, its portal and its adjective, and the game
+# takes any short form of a noun ("put armband in port").
+EDDY_NOUNS = %w[eddy portal].freeze
+EDDY_ADJECTIVE = 'effervescent'
 
 GET_SUCCESS = [/^You get/, /^You pick up/, /^You remove/].freeze
 GET_FAILURE = [/^What were you referring to/, /^I could not find/, /^You need a free hand/,
@@ -46,6 +55,13 @@ def container_items(container)
     else
       []
     end
+  end
+end
+
+# Whether a container name would reach the Eddy
+def eddy?(container)
+  container.to_s.downcase.tr('.', ' ').split.any? do |word|
+    word == EDDY_ADJECTIVE || (word.length >= 2 && EDDY_NOUNS.any? { |noun| noun.start_with?(word) })
   end
 end
 
@@ -84,6 +100,12 @@ end
 
 containers = Script.current.vars[1..].to_a.compact
 containers = DEFAULT_CONTAINERS if containers.empty?
+
+eddy = containers.select { |container| eddy?(container) }
+unless eddy.empty?
+  DRC.message("sell-gems: #{eddy.join(', ')} is your Eddy, which sell-gems never touches. Nothing sold.")
+  exit
+end
 
 unless DRC.right_hand.nil? && DRC.left_hand.nil?
   DRC.message('sell-gems: empty your hands first.')
