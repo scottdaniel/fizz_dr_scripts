@@ -93,7 +93,7 @@ SUPPLIES = {
     'engineering logbook'
   ],
   'enchanting' => [
-    'artificing book', # book of apprentice artificing instructions
+    'artificing book', # book of journeyman artificing instructions (since 12/1/2026)
     'enchanting logbook',
     'fount' # fragile rough mana fount
   ],
@@ -104,7 +104,7 @@ SUPPLIES = {
   ],
   # Bought 11/9/2026. remedy.lic gets the book as "remed book".
   'alchemy' => [
-    'remed.book', # book of apprentice remedies instructions
+    'remed.book', # book of journeyman remedies instructions (since 12/1/2026)
     'alchemy logbook'
   ]
 }.freeze
